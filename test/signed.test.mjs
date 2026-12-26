@@ -1,3 +1,4 @@
+import { URLSearchParams } from "node:url";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, randomBytes } from "node:crypto";

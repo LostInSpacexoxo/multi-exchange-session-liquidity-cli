@@ -9,7 +9,10 @@ function precision(digits: unknown) {
   check(Number.isInteger(n) && n >= 0 && n <= 18, "Invalid size precision");
   return new Decimal(10).pow(-n).toFixed();
 }
-export async function sizeStep(exchange: Exchange, symbol: string) {
+export async function sizeStep(
+  exchange: Exchange,
+  symbol: string,
+): Promise<string | number> {
   switch (exchange) {
     case "gateio":
       return precision(
@@ -111,7 +114,6 @@ export function template(
   side: Side,
   price: string,
   size: string,
-  account = "\$HTX_ACCOUNT_ID",
 ) {
   const upper = side === "buy" ? "BUY" : "SELL";
   switch (exchange) {
@@ -194,7 +196,7 @@ export function template(
         exchange,
         method: "submitOrder",
         payload: {
-          "account-id": account,
+          "account-id": "$HTX_ACCOUNT_ID",
           symbol,
           type: `${side}-limit`,
           price,
@@ -301,7 +303,12 @@ export async function submit(order: Template, auth: Auth) {
       return (await new sdk.Kraken(keys, network).submitOrder(order.payload))
         .result.txid?.[0];
     case "htx":
-      return (await new sdk.Htx(keys, network).submitOrder(order.payload)).data;
+      return (
+        await new sdk.Htx(keys, network).submitOrder({
+          ...order.payload,
+          "account-id": auth.account,
+        })
+      ).data;
     case "binance":
       return (await binance(auth).submitNewOrder(order.payload)).orderId;
     case "bybit": {
