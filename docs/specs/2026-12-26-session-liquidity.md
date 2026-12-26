@@ -5,8 +5,10 @@ Compare hourly and session liquidity on ten venues from public Siebly SDK data a
 
 ## Decisions
 - Use completed UTC days, normalized base volume and quote turnover, five half-open sessions, and a separate current book snapshot. Rank hours by typical turnover relative to range and current execution costs. Disclose quote substitutions, incomplete data and estimate limitations.
+- Report historical spread seasonality as a Roll-style close-return proxy, leaving it unavailable for insufficient or nonnegative covariance. Show sample counts alongside estimates.
 - Keep fixtures deterministic and offline. Isolate venue errors and sanitize CLI output. Use SDK-native signing and attribution throughout.
 - Default to previews. Require explicit live intent, credentials, fresh data, bounded order count and USD exposure, and a locked local ownership journal. Reserve exposure before submission and fail closed on ambiguous outcomes. Submit only due slices and allow cancellation only by journal reference.
+- Limit each run to the current hour’s due slice. Cap order budgets at $100, plans and sessions at $200, UTC days at $300 and outstanding orders at five. Keep reserved exposure on submission errors and require a terminal status to free a confirmed order’s slot.
 - Ship compiled ESM, declarations, CLI, README and MIT license.
 
 ## Acceptance criteria

@@ -33,6 +33,11 @@ test("offline plans on all venues are dry by default and round down to the lot",
   for (const exchange of exchanges) {
     const result = await planSchedule({ ...base, exchange, fixture: true });
     assert.equal(result.mode, "dry-run");
+    assert.deepEqual(
+      result,
+      await planSchedule({ ...base, exchange, fixture: true }),
+    );
+    assert.equal(result.observedBars, result.expectedBars);
     assert.equal(result.schedule.length, 3);
     assert.equal(
       result.schedule.reduce((sum, o) => sum + o.budgetUsd, 0),

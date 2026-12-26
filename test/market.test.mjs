@@ -61,7 +61,7 @@ const paths = {
   "/spot/market/candles": spot(bars),
   "/spot/market/orderbook": spot(book),
 };
-export const metadata = {
+const metadata = {
   allPerpMetas: [{ universe: [] }],
   perpDexs: [],
   spotMeta: {
@@ -118,4 +118,48 @@ test("ten real SDKs normalize public spot candles and L2, one bad venue is isola
   });
   assert.deepEqual(partial.errors, ["binance"]);
   assert.equal(partial.profiles[0].exchange, "bybit");
+  nock.cleanAll();
+});
+test("Coinbase paginates 15m candles and excludes duplicate page edges and the current UTC day", async () => {
+  const step = 900000;
+  const calls = [];
+  nock(/.*/)
+    .persist()
+    .get("/api/v3/brokerage/market/products/BTC-USD/candles")
+    .query(true)
+    .reply((uri) => {
+      const params = new URL(uri, "https://localhost").searchParams;
+      const start = Number(params.get("start")) * 1000;
+      const end = Number(params.get("end")) * 1000;
+      calls.push([start, end, params.get("granularity")]);
+      const candles = [];
+      for (let time = start - step; time <= end + step; time += step) {
+        candles.push({
+          start: time / 1000,
+          open: 100,
+          high: 101,
+          low: 99,
+          close: 100,
+          volume: 2,
+        });
+      }
+      return [200, { candles }];
+    });
+  nock(/.*/)
+    .get("/api/v3/brokerage/market/product_book")
+    .query(true)
+    .reply(200, { pricebook: coinbase });
+  const data = await analyze({
+    symbol: "BTC/USDT",
+    days: 7,
+    interval: "15m",
+    exchanges: ["coinbase"],
+  });
+  assert.deepEqual(data.errors, []);
+  assert.equal(calls.length, 3);
+  assert.equal(calls[0][0], data.start);
+  assert.equal(calls.at(-1)[1], data.end - 1000);
+  assert.ok(calls.every((c) => c[2] === "FIFTEEN_MINUTE"));
+  assert.equal(data.profiles[0].observedBars, 672);
+  assert.ok(data.profiles[0].hours.every((h) => h.bars === 28));
 });

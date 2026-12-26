@@ -10,7 +10,13 @@ import {
   type Exchange,
 } from "./model.js";
 import { caps, execute } from "./journal.js";
-import { credentials, sizeStep, template, type Side } from "./orders.js";
+import {
+  credentials,
+  sizeStep,
+  template,
+  type Template,
+  type Side,
+} from "./orders.js";
 
 export interface ScheduleQuery extends Omit<Query, "exchanges"> {
   exchange: Exchange;
@@ -19,6 +25,15 @@ export interface ScheduleQuery extends Omit<Query, "exchanges"> {
   slices?: number;
   live?: boolean;
 }
+export type ScheduleSlice = Template & {
+  startUtc: string;
+  due: boolean;
+  session: string;
+  slippageBps: number;
+  participationPct: number;
+  budgetUsd: number;
+  limitNotionalUsd: number;
+};
 export async function planSchedule(options: ScheduleQuery) {
   const { exchange, side, notionalUsd, slices = 3, live = false } = options;
   const query = validate({ ...options, exchanges: [exchange] });
@@ -61,7 +76,7 @@ export async function planSchedule(options: ScheduleQuery) {
   check(windows.length === slices, "Insufficient liquid hours");
   const now = query.fixture ? data.end : started;
   const current = Math.floor(now / HOUR) * HOUR;
-  const schedule = windows
+  const schedule: ScheduleSlice[] = windows
     .map(({ hour, session, slippageBps, participationPct }, i) => {
       const offset = (hour - new Date(now).getUTCHours() + 24) % 24;
       const at = current + offset * HOUR;
@@ -82,7 +97,14 @@ export async function planSchedule(options: ScheduleQuery) {
         participationPct,
         budgetUsd: allocation / 100,
         limitNotionalUsd: size.times(price).toNumber(),
-        ...template(exchange, symbol, side, price.toFixed(), size.toFixed()),
+        ...template(
+          exchange,
+          symbol,
+          side,
+          price.toFixed(),
+          size.toFixed(),
+          query.fixture ? `fixture-${at}` : undefined,
+        ),
       };
     })
     .sort((a, b) => a.startUtc.localeCompare(b.startUtc));
@@ -98,9 +120,12 @@ export async function planSchedule(options: ScheduleQuery) {
       started,
     );
   }
+  const mode = live ? (ref ? "submitted" : "no-slice-due") : "dry-run";
   return {
-    mode: live ? (ref ? "submitted" : "no-slice-due") : "dry-run",
+    mode,
     fixture: query.fixture,
+    observedBars: market.observedBars,
+    expectedBars: data.expectedBars,
     exchange,
     symbol,
     side,
@@ -108,5 +133,5 @@ export async function planSchedule(options: ScheduleQuery) {
     caps,
     ref,
     schedule,
-  };
+  } as const;
 }

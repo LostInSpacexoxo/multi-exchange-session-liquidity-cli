@@ -51,6 +51,10 @@ function table(rows: Record<string, unknown>[]) {
       .join("\n"),
   );
 }
+function reportCoverage(exchange: string, count: number, expected: number) {
+  if (count < expected)
+    console.error(`${exchange} partial coverage: ${count}/${expected} bars`);
+}
 async function main() {
   const [cmd, ...args] = process.argv.slice(2);
   if (!cmd || cmd === "--help" || cmd === "-h" || args.includes("--help"))
@@ -131,11 +135,12 @@ async function main() {
       side: v.side as Side,
       live: v.live,
     });
+    reportCoverage(result.exchange, result.observedBars, result.expectedBars);
     if (v.table) {
       console.log(
-        result.mode,
-        result.fixture ? "fixture" : "",
-        result.ref ?? "",
+        [result.mode, result.fixture ? "fixture" : "", result.ref]
+          .filter(Boolean)
+          .join(" "),
       );
       table(
         result.schedule.map((s) => ({
@@ -156,13 +161,8 @@ async function main() {
   });
   for (const venue of errors)
     console.error(venue + " failed to return valid market data");
-  for (const p of profiles) {
-    const count = p.hours.reduce((n, h) => n + h.bars, 0);
-    if (count < meta.expectedBars)
-      console.error(
-        `${p.exchange} partial coverage: ${count}/${meta.expectedBars} bars`,
-      );
-  }
+  for (const p of profiles)
+    reportCoverage(p.exchange, p.observedBars, meta.expectedBars);
   if (!profiles.length) process.exitCode = 1;
   if (cmd === "sessions") {
     if (v.json)

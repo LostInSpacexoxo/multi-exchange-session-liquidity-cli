@@ -113,3 +113,33 @@ test("CSV quotes fields and neutralizes spreadsheet formulas after whitespace", 
     '"a","b","c","d","e","f"\n"\'=3","\' -4","\'@x","\'+y","a,""b""\nc","\'\tcmd"',
   );
 });
+test("spread proxy requires adjacent samples and is independent of the current quote", () => {
+  const candles = [99, 101, 99, 101, 99].map((close, i) => ({
+    ...candle(i),
+    close,
+  }));
+  const p = profile({ ...market, candles }, 1);
+  assert.ok(p.sessions[0].spreadProxyBps > 0);
+  assert.equal(p.hours[0].spreadProxyBps, null);
+  assert.equal(p.spreadBps, 200);
+  candles[2].time = 10 * hour;
+  assert.equal(
+    profile({ ...market, candles }, 1).sessions[0].spreadProxyBps,
+    null,
+  );
+});
+test("thin venues rank behind sufficient books, even when they quote tighter spreads", () => {
+  const thin = profile(
+    {
+      ...market,
+      exchange: "okx",
+      book: { bids: [[99.99, 0.1]], asks: [[100.01, 0.1]] },
+    },
+    1,
+  );
+  const liquid = profile(market, 1);
+  const ranked = rankWindows([thin, liquid], 100);
+  assert.equal(ranked[0].exchange, "binance");
+  assert.equal(ranked.at(-1).exchange, "okx");
+  assert.equal(rankWindows([thin, liquid], 5)[0].exchange, "okx");
+});

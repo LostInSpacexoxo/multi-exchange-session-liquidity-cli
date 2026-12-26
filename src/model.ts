@@ -45,7 +45,7 @@ export function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new InputError(message);
 }
 export class InputError extends Error {}
-export function validate(q: Query) {
+export function validate(q: Query): Required<Query> {
   const {
     days = 7,
     interval = "1h",
@@ -53,19 +53,21 @@ export function validate(q: Query) {
     fixture = false,
   } = q;
   check(
-    /^[A-Z0-9]{2,15}\/(USDT|USD|USDC)$/.test(q.symbol),
+    typeof q.symbol === "string" &&
+      /^[A-Z0-9]{2,15}\/(USDT|USD|USDC)$/.test(q.symbol),
     "Expected BASE/USDT, BASE/USDC or BASE/USD",
   );
   check(Number.isInteger(days) && days >= 1 && days <= 30, "Days must be 1–30");
   check(interval === "1h" || interval === "15m", "Use 1h or 15m");
   check(
-    list.length > 0 &&
+    Array.isArray(list) &&
+      list.length > 0 &&
       list.every((v) => exchanges.includes(v)) &&
       new Set(list).size === list.length,
     "Unknown or duplicate exchange",
   );
   check(typeof fixture === "boolean", "Invalid fixture flag");
-  return { symbol: q.symbol, days, interval, exchanges: list, fixture };
+  return { symbol: q.symbol, days, interval, exchanges: [...list], fixture };
 }
 export function instrument(exchange: Exchange, pair: string) {
   const [base, quote] = pair.split("/");

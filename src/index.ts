@@ -11,6 +11,10 @@ export {
 export { profile, rankWindows, session, type Profile } from "./engine.js";
 export { analyze } from "./market.js";
 export { csv } from "./output.js";
-export { planSchedule, type ScheduleQuery } from "./schedule.js";
+export {
+  planSchedule,
+  type ScheduleSlice,
+  type ScheduleQuery,
+} from "./schedule.js";
 export { caps, cancelOwned } from "./journal.js";
 export type { Side, Template } from "./orders.js";

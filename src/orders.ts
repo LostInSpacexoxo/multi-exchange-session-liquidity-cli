@@ -114,6 +114,7 @@ export function template(
   side: Side,
   price: string,
   size: string,
+  fixtureId?: string,
 ) {
   const upper = side === "buy" ? "BUY" : "SELL";
   switch (exchange) {
@@ -137,7 +138,7 @@ export function template(
         method: "submitHFOrder",
         payload: {
           symbol,
-          clientOid: randomUUID(),
+          clientOid: fixtureId ?? randomUUID(),
           side,
           type: "limit",
           price,

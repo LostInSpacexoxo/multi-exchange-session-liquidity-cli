@@ -77,7 +77,7 @@ startUtc                  budgetUsd  method          payload
 2026-01-01T15:00:00.000Z  16.66      submitNewOrder  {"symbol":"BTCUSDT","side":"BUY","type":"LIMIT","timeInForce":"GTC","quantity":"0.00033","price":"49991"}
 ```
 
-Omit `--fixture` for public market data. The default JSON preview shows native SDK methods and arguments. Prices use the current bid for buys and ask for sells. Each slice rounds down to the venue's size increment (0.00001 in fixtures). The SDK adds signing, client IDs where applicable and attribution at submission. KuCoin requests include a fresh client ID. HTX previews use a placeholder for the account ID. Venue minimums, account restrictions or market movement may prevent execution.
+Omit `--fixture` for public market data. The default JSON preview shows native SDK methods and arguments. Prices use the current bid for buys and ask for sells. Each slice rounds down to the venue's size increment (0.00001 in fixtures). The SDK adds signing, client IDs where applicable and attribution at submission. KuCoin requests include a fresh client ID outside fixtures. JSON previews include observed and expected candle counts. HTX previews use a placeholder for the account ID. Venue minimums, account restrictions or market movement may prevent execution.
 
 The plan covers the next occurrence of each selected UTC hour, including the current hour. The default is three slices. **Each invocation recomputes the plan and exits.** With `--live` it submits at most one due slice. It prints `no-slice-due` outside the selected hours. To execute a schedule, invoke the command at the planned hours and inspect the new plan each time. It does not queue future work. Limit orders can remain open past the scheduled hour.
 

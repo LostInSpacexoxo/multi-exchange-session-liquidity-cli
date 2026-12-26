@@ -41,8 +41,11 @@ export function profile(market: Market, days: number, intervalMs = HOUR) {
   const { exchange, symbol, book } = market;
   const candles = [...market.candles].sort((a, b) => a.time - b.time);
   check(
-    days > 0 && Number.isInteger(days) && candles.length > 0,
-    "Missing candles",
+    days > 0 &&
+      Number.isInteger(days) &&
+      candles.length > 0 &&
+      [HOUR, HOUR / 4].includes(intervalMs),
+    "Invalid history or missing candles",
   );
   const bidDepthUsd = depth(book.bids, -1),
     askDepthUsd = depth(book.asks, 1);
@@ -56,6 +59,7 @@ export function profile(market: Market, days: number, intervalMs = HOUR) {
     check(
       Number.isSafeInteger(c.time) &&
         c.time >= 0 &&
+        c.time <= 8640000000000000 &&
         (!i || c.time > candles[i - 1].time) &&
         [c.open, c.low, c.high, c.close, c.volume, c.turnover].every(
           Number.isFinite,
@@ -103,6 +107,7 @@ export function profile(market: Market, days: number, intervalMs = HOUR) {
     exchange,
     symbol,
     days,
+    observedBars: candles.length,
     book,
     bid,
     ask,
@@ -120,14 +125,16 @@ export type Profile = ReturnType<typeof profile>;
 // Walk the visible book. Beyond the last level this is a lower bound.
 function impact(levels: Level[], usd: number) {
   let remaining = usd,
+    consumed = 0,
     units = 0;
   for (const [p, size] of levels) {
     const used = Math.min(remaining, p * size);
+    consumed += used;
     units += used / p;
     remaining -= used;
     if (!remaining) break;
   }
-  return Math.abs((usd - remaining) / units / levels[0][0] - 1) * 10000;
+  return Math.abs(consumed / units / levels[0][0] - 1) * 10000;
 }
 export function rankWindows(profiles: Profile[], notionalUsd = 25000) {
   check(
@@ -152,6 +159,7 @@ export function rankWindows(profiles: Profile[], notionalUsd = 25000) {
           return {
             exchange: p.exchange,
             symbol: p.symbol,
+            observedBars: p.observedBars,
             ...h,
             bid: p.bid,
             ask: p.ask,
